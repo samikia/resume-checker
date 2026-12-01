@@ -1,4 +1,4 @@
-"""Integration tests: extract_all and real PDF end-to-end."""
+"""Integration tests: extract_all end-to-end on synthetic data."""
 
 import pytest
 from pathlib import Path
@@ -15,78 +15,66 @@ from resume_checker.extractors import (
 
 
 class TestExtractAll:
-    """End-to-end tests using extract_all on real PDFs."""
+    """End-to-end tests using extract_all on a generated fake PDF."""
 
-    @pytest.fixture(autouse=True)
-    def _check_pdfs(self, pdf_texts):
-        self.pdf_texts = pdf_texts
-
-    def _get_pdf_path(self, prefix):
-        resumes_dir = Path(__file__).resolve().parent.parent / "resumes"
-        for pdf in resumes_dir.glob("*.pdf"):
-            if pdf.name.startswith(prefix):
-                return pdf
-        pytest.skip(f"PDF starting with {prefix} not found")
-
-    def test_extract_all_returns_all_keys(self):
-        pdf = self._get_pdf_path("36bbddeb")
-        result = extract_all(pdf)
+    def test_extract_all_returns_all_keys(self, sample_pdf):
+        result = extract_all(sample_pdf)
         expected_keys = {"file_name", "name", "phone", "email",
                          "experience_years", "education_field", "skills", "file_path"}
         assert set(result.keys()) == expected_keys
 
-    def test_extract_all_file_name(self):
-        pdf = self._get_pdf_path("36bbddeb")
-        result = extract_all(pdf)
+    def test_extract_all_file_name(self, sample_pdf):
+        result = extract_all(sample_pdf)
         assert result["file_name"].endswith(".pdf")
 
-    def test_extract_all_file_path(self):
-        pdf = self._get_pdf_path("36bbddeb")
-        result = extract_all(pdf)
+    def test_extract_all_file_path(self, sample_pdf):
+        result = extract_all(sample_pdf)
         assert Path(result["file_path"]).exists()
 
-    def test_extract_all_experience_is_numeric(self):
-        pdf = self._get_pdf_path("36bbddeb")
-        result = extract_all(pdf)
+    def test_extract_all_experience_is_numeric(self, sample_pdf):
+        result = extract_all(sample_pdf)
         assert isinstance(result["experience_years"], (int, float))
 
+    def test_extract_all_values(self, sample_pdf):
+        result = extract_all(sample_pdf)
+        assert result["email"] == "sample.person@gmail.com"
+        assert result["phone"] == "09120000001"
+        assert result["experience_years"] == 4.0
 
-class TestRealPDFsFullExtraction:
-    """Verify all extractors produce reasonable results on real PDFs."""
 
-    def test_overlapping_full(self, pdf_texts):
-        text = pdf_texts["36bbddeb"]
+class TestSampleResumesFullExtraction:
+    """Verify all extractors produce reasonable results on synthetic resumes."""
+
+    def test_overlapping_full(self, sample_texts):
+        text = sample_texts["overlapping"]
         assert extract_name(text) is not None
-        assert extract_email(text) is not None
         assert "gmail" in extract_email(text)
         assert extract_phone(text) is not None
-        assert 3 <= calculate_experience_years(text) <= 5
+        assert calculate_experience_years(text) == 4.0
 
-    def test_summary_resume_full(self, pdf_texts):
-        text = pdf_texts["6e19db3c"]
+    def test_summary_resume_full(self, sample_texts):
+        text = sample_texts["summary"]
         assert calculate_experience_years(text) == 5.0
         assert extract_email(text) is not None
 
-    def test_no_dates_full(self, pdf_texts):
-        text = pdf_texts["72437f4f"]
+    def test_no_dates_full(self, sample_texts):
+        text = sample_texts["no_dates"]
         assert extract_name(text) is not None
         assert calculate_experience_years(text) == 0.0
         assert extract_phone(text) is not None
 
-    def test_seasonal_full(self, pdf_texts):
-        text = pdf_texts["7ea10b2a"]
-        name = extract_name(text)
-        assert name is not None
-        assert extract_email(text) is not None
+    def test_seasonal_full(self, sample_texts):
+        text = sample_texts["seasonal"]
+        assert extract_name(text) is not None
         assert "gmail" in extract_email(text)
-        assert 4 <= calculate_experience_years(text) <= 6
+        assert calculate_experience_years(text) == 5.0
 
-    def test_since_year_full(self, pdf_texts):
-        text = pdf_texts["f24a53dd"]
+    def test_since_year_full(self, sample_texts):
+        text = sample_texts["since_year"]
         assert extract_name(text) is not None
         assert extract_email(text) is not None
         assert extract_phone(text) is not None
-        assert 7 <= calculate_experience_years(text) <= 9
+        assert calculate_experience_years(text) == 8.0
 
 
 class TestExtractorImports:

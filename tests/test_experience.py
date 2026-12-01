@@ -129,23 +129,20 @@ class TestSectionDetection:
         assert calculate_experience_years(text) == 0.0
 
 
-class TestRealPDFs:
-    """Integration tests using actual sample PDFs."""
+class TestSampleResumes:
+    """Scenario tests on synthetic resume texts (see conftest.SAMPLE_TEXTS)."""
 
-    def test_overlapping_ranges(self, pdf_texts):
-        result = calculate_experience_years(pdf_texts["36bbddeb"])
-        assert abs(result - 4.0) <= 1.0
+    def test_overlapping_ranges(self, sample_texts):
+        assert calculate_experience_years(sample_texts["overlapping"]) == 4.0
 
-    def test_summary_five_years(self, pdf_texts):
-        assert calculate_experience_years(pdf_texts["6e19db3c"]) == 5.0
+    def test_summary_five_years(self, sample_texts):
+        assert calculate_experience_years(sample_texts["summary"]) == 5.0
 
-    def test_no_dates(self, pdf_texts):
-        assert calculate_experience_years(pdf_texts["72437f4f"]) == 0.0
+    def test_no_dates(self, sample_texts):
+        assert calculate_experience_years(sample_texts["no_dates"]) == 0.0
 
-    def test_seasonal_dates(self, pdf_texts):
-        result = calculate_experience_years(pdf_texts["7ea10b2a"])
-        assert abs(result - 5.0) <= 1.0
+    def test_seasonal_dates(self, sample_texts):
+        assert calculate_experience_years(sample_texts["seasonal"]) == 5.0
 
-    def test_since_year(self, pdf_texts):
-        result = calculate_experience_years(pdf_texts["f24a53dd"])
-        assert abs(result - 8.0) <= 1.0
+    def test_since_year(self, sample_texts):
+        assert calculate_experience_years(sample_texts["since_year"]) == 8.0
